@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>커미션 예약 현황</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Pretendard:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --surface2: #F3F0EB;
+    --border: #E8E3DC;
+    --border2: #D4CDBE;
+    --text-primary: #1C1A17;
+    --text-secondary: #6B6358;
+    --text-muted: #9E978B;
+    --accent: #7B5EA7;
+    --accent-light: #EDE8F5;
+    --accent-text: #4A3470;
+    --c-used: #C5B8E8;
+    --c-used-border: #9F8DD4;
+    --c-used-text: #4A3470;
+    --c-empty: #EEEBE5;
+    --c-empty-border: #D4CDBE;
+    --open-text: #2D7A4F;
+    --open-bg: #EAF5EE;
+    --open-border: #A8D9BB;
+    --closed-text: #A33535;
+    --closed-bg: #FBE9E9;
+    --closed-border: #F0B4B4;
+  }
+  body {
+    font-family: 'Pretendard', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,248,245,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; height: 54px;
+  }
+  .logo { font-family: 'Gowun Batang', serif; font-size: 17px; color: var(--text-primary); }
+  .logo span { color: var(--accent); }
+  .admin-link {
+    font-size: 12px; color: var(--text-muted);
+    background: none; border: none; cursor: pointer;
+    font-family: 'Pretendard', sans-serif;
+    padding: 6px 10px; border-radius: 6px;
+    transition: background 0.12s;
+  }
+  .admin-link:hover { background: var(--surface2); color: var(--text-secondary); }
+
+  /* ── PAGE ── */
+  .page { max-width: 680px; margin: 0 auto; padding: 44px 20px 80px; }
+
+  .header { text-align: center; margin-bottom: 32px; }
+  .header h1 { font-family: 'Gowun Batang', serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .header p { font-size: 13px; color: var(--text-muted); }
+
+  .notice {
+    background: var(--accent-light);
+    border: 1px solid #C9BCF0;
+    border-radius: 12px;
+    padding: 13px 20px;
+    font-size: 13.5px;
+    color: var(--accent-text);
+    line-height: 1.65;
+    margin-bottom: 28px;
+    text-align: center;
+  }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px 28px 24px; }
+
+  .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 10px; }
+  .card-title { font-size: 17px; font-weight: 600; }
+  .card-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+  .status-pill { font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 20px; border: 1px solid; letter-spacing: 0.02em; white-space: nowrap; }
+  .s-open   { background: var(--open-bg);   color: var(--open-text);   border-color: var(--open-border); }
+  .s-closed { background: var(--closed-bg); color: var(--closed-text); border-color: var(--closed-border); }
+
+  .slots-label { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 12px; }
+
+  .slots-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+
+  .slot { border-radius: 12px; border: 1.5px solid; padding: 16px 8px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: transform 0.15s; cursor: default; }
+  .slot:hover { transform: translateY(-2px); }
+  .slot-empty { background: var(--c-empty); border-color: var(--c-empty-border); }
+  .slot-used  { background: var(--c-used);  border-color: var(--c-used-border); }
+
+  .slot-num { font-size: 20px; font-weight: 600; line-height: 1; }
+  .slot-empty .slot-num { color: var(--c-empty-border); }
+  .slot-used  .slot-num { color: var(--c-used-text); }
+
+  .slot-tag { font-size: 9px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .slot-empty .slot-tag { color: var(--text-muted); }
+  .slot-used  .slot-tag { color: var(--c-used-text); }
+
+  .slot-name { font-size: 10px; max-width: 64px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-used-text); }
+
+  .card-bottom { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 10px; }
+  .legend { display: flex; gap: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+  .legend-dot { width: 11px; height: 11px; border-radius: 4px; flex-shrink: 0; }
+
+  .remain { font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 20px; border: 1px solid; }
+  .remain-open   { background: var(--open-bg);   color: var(--open-text);   border-color: var(--open-border); }
+  .remain-closed { background: var(--closed-bg); color: var(--closed-text); border-color: var(--closed-border); }
+
+  .timestamp { text-align: center; margin-top: 24px; font-size: 12px; color: var(--text-muted); }
+
+  /* ── ADMIN ── */
+  #admin-view { display: none; }
+  .admin-topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: #1C1A17;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; height: 54px;
+  }
+  .admin-logo { font-family: 'Gowun Batang', serif; font-size: 17px; color: #FAF8F5; }
+  .admin-logo span { color: #9F8DD4; }
+  .admin-logout { font-size: 12px; color: #9E978B; background: none; border: none; cursor: pointer; font-family: 'Pretendard', sans-serif; padding: 6px 10px; border-radius: 6px; transition: background 0.12s; }
+  .admin-logout:hover { background: rgba(255,255,255,0.08); color: #FAF8F5; }
+
+  .admin-page { max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  .admin-page h2 { font-size: 20px; font-weight: 600; margin-bottom: 24px; }
+
+  .admin-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 18px; }
+  .admin-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 18px; color: var(--text-secondary); letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* slots editor */
+  .slot-editor-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+  .slot-editor-item { border-radius: 12px; border: 1.5px solid var(--border); padding: 12px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--surface2); }
+  .slot-editor-item .slot-num { font-size: 18px; font-weight: 600; color: var(--text-muted); }
+  .slot-editor-item input {
+    width: 100%; border: 1px solid var(--border); border-radius: 7px;
+    padding: 5px 6px; font-size: 11px; text-align: center;
+    font-family: 'Pretendard', sans-serif; background: var(--bg); color: var(--text-primary); outline: none;
+  }
+  .slot-editor-item input:focus { border-color: var(--accent); }
+  .slot-editor-item input::placeholder { color: var(--text-muted); }
+  .slot-editor-item.occupied { background: var(--c-used); border-color: var(--c-used-border); }
+  .slot-editor-item.occupied .slot-num { color: var(--c-used-text); }
+
+  /* notice editor */
+  .notice-input {
+    width: 100%; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; font-size: 14px; font-family: 'Pretendard', sans-serif;
+    background: var(--bg); color: var(--text-primary); outline: none; resize: none; height: 72px;
+  }
+  .notice-input:focus { border-color: var(--accent); }
+
+  /* toggle */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-label { font-size: 14px; font-weight: 500; }
+  .toggle-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .toggle { width: 44px; height: 26px; background: var(--surface2); border: 1.5px solid var(--border); border-radius: 13px; cursor: pointer; position: relative; transition: background 0.2s, border-color 0.2s; flex-shrink: 0; }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* buttons */
+  .btn { height: 40px; padding: 0 20px; border: none; border-radius: 9px; font-size: 14px; font-family: 'Pretendard', sans-serif; font-weight: 500; cursor: pointer; transition: all 0.12s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-text); }
+  .btn-secondary { background: var(--surface2); color: var(--text-primary); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+
+  /* login modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(28,26,23,0.55); z-index: 200; display: flex; align-items: center; justify-content: center; }
+  .modal { background: var(--surface); border-radius: 18px; padding: 32px 28px; width: 340px; max-width: calc(100vw - 32px); }
+  .modal h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .modal p { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+  .modal input {
+    width: 100%; height: 44px; border: 1px solid var(--border); border-radius: 10px;
+    padding: 0 14px; font-size: 15px; font-family: 'Pretendard', sans-serif;
+    background: var(--bg); color: var(--text-primary); outline: none; margin-bottom: 12px;
+    letter-spacing: 0.08em;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-err { font-size: 12px; color: var(--closed-text); margin-bottom: 10px; display: none; }
+  .modal-footer { display: flex; gap: 8px; }
+  .modal-footer .btn { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ PUBLIC VIEW ══════════════ -->
+<div id="public-view">
+  <div class="topbar">
+    <div class="logo">커미션 <span>스튜디오</span></div>
+    <button class="admin-link" onclick="showLoginModal()">관리자</button>
+  </div>
+  <div class="page">
+    <div class="header">
+      <h1>커미션 예약 현황</h1>
+      <p>실시간 슬롯 현황을 확인하세요</p>
+    </div>
+    <div class="notice" id="pub-notice"></div>
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">예약 슬롯</div>
+          <div class="card-sub" id="pub-sub"></div>
+        </div>
+        <span class="status-pill" id="pub-pill"></span>
+      </div>
+      <div class="slots-label">슬롯 현황</div>
+      <div class="slots-grid" id="pub-grid"></div>
+      <div class="card-bottom">
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--c-used-border)"></div>예약 중</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--c-empty-border)"></div>빈 슬롯</div>
+        </div>
+        <div class="remain" id="pub-remain"></div>
+      </div>
+    </div>
+    <div class="timestamp" id="pub-timestamp"></div>
+  </div>
+</div>
+
+<!-- ══════════════ ADMIN VIEW ══════════════ -->
+<div id="admin-view">
+  <div class="admin-topbar">
+    <div class="admin-logo">커미션 <span>관리자</span></div>
+    <button class="admin-logout" onclick="logout()">로그아웃</button>
+  </div>
+  <div class="admin-page">
+    <h2>예약 현황 관리</h2>
+
+    <!-- Slot editor -->
+    <div class="admin-card">
+      <h3>슬롯 편집</h3>
+      <div class="slot-editor-grid" id="admin-slot-grid"></div>
+      <p style="font-size:12px; color:var(--text-muted);">이름을 입력하면 예약 중, 비워두면 빈 슬롯으로 표시됩니다.</p>
+    </div>
+
+    <!-- Notice editor -->
+    <div class="admin-card">
+      <h3>공지 문구</h3>
+      <textarea class="notice-input" id="admin-notice"></textarea>
+    </div>
+
+    <!-- Settings -->
+    <div class="admin-card">
+      <h3>설정</h3>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">슬롯 오픈</div>
+          <div class="toggle-desc">OFF 시 공개 페이지에 '마감'으로 표시</div>
+        </div>
+        <div class="toggle" id="open-toggle" onclick="toggleOpen()"></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="logout()">취소</button>
+      <button class="btn btn-primary" onclick="saveAll()">저장 및 반영</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ LOGIN MODAL ══════════════ -->
+<div class="modal-bg" id="login-modal" style="display:none;" onclick="closeBg(event)">
+  <div class="modal">
+    <h3>관리자 로그인</h3>
+    <p>비밀번호를 입력해 주세요</p>
+    <input type="password" id="pw-input" placeholder="••••••" onkeydown="if(event.key==='Enter')tryLogin()">
+    <div class="modal-err" id="pw-err">비밀번호가 올바르지 않습니다.</div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" onclick="tryLogin()">확인</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ── CONFIG ── */
+  const ADMIN_PASSWORD = '1234';   // ← 여기서 비밀번호 변경
+  const MAX_SLOTS = 5;
+  const STORAGE_KEY = 'commission_data';
+
+  /* ── DEFAULT DATA ── */
+  const defaultData = {
+    notice: '순서대로 크레페 슬롯에 올라갑니다',
+    isOpen: true,
+    slots: ['별하늘', '소나기', '초록별', '', ''],
+    updatedAt: new Date().toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric' })
+  };
+
+  /* ── LOAD / SAVE ── */
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : { ...defaultData };
+    } catch { return { ...defaultData }; }
+  }
+
+  function saveData(data) {
+    data.updatedAt = new Date().toLocaleDateString('ko-KR', { year:'numeric', month:'long', day:'numeric' });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  /* ── PUBLIC RENDER ── */
+  function renderPublic() {
+    const d = loadData();
+    document.getElementById('pub-notice').textContent = d.notice;
+
+    const used = d.slots.filter(s => s.trim() !== '').length;
+    const remaining = MAX_SLOTS - used;
+    const isFull = remaining <= 0;
+
+    document.getElementById('pub-sub').textContent = `총 ${MAX_SLOTS}슬롯 · ${used}개 예약 중`;
+
+    const pill = document.getElementById('pub-pill');
+    pill.textContent = (!d.isOpen || isFull) ? '마감' : '오픈';
+    pill.className = 'status-pill ' + ((!d.isOpen || isFull) ? 's-closed' : 's-open');
+
+    const rem = document.getElementById('pub-remain');
+    if (!d.isOpen || isFull) {
+      rem.textContent = '잔여 슬롯 없음'; rem.className = 'remain remain-closed';
+    } else {
+      rem.textContent = `잔여 ${remaining}슬롯`; rem.className = 'remain remain-open';
+    }
+
+    const grid = document.getElementById('pub-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < MAX_SLOTS; i++) {
+      const name = (d.slots[i] || '').trim();
+      if (name) {
+        grid.innerHTML += `<div class="slot slot-used"><div class="slot-num">${i+1}</div><div class="slot-tag">예약중</div><div class="slot-name">${name}</div></div>`;
+      } else {
+        grid.innerHTML += `<div class="slot slot-empty"><div class="slot-num">${i+1}</div><div class="slot-tag">OPEN</div></div>`;
+      }
+    }
+
+    document.getElementById('pub-timestamp').textContent = '마지막 업데이트: ' + d.updatedAt;
+  }
+
+  /* ── ADMIN RENDER ── */
+  function renderAdmin() {
+    const d = loadData();
+    document.getElementById('admin-notice').value = d.notice;
+
+    const toggle = document.getElementById('open-toggle');
+    toggle.className = 'toggle' + (d.isOpen ? ' on' : '');
+
+    const grid = document.getElementById('admin-slot-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < MAX_SLOTS; i++) {
+      const name = (d.slots[i] || '').trim();
+      grid.innerHTML += `
+        <div class="slot-editor-item ${name ? 'occupied' : ''}">
+          <div class="slot-num">${i+1}</div>
+          <input type="text" id="slot-${i}" value="${name}" placeholder="빈 슬롯" oninput="updateSlotStyle(${i})">
+        </div>`;
+    }
+  }
+
+  function updateSlotStyle(i) {
+    const val = document.getElementById(`slot-${i}`).value.trim();
+    const item = document.getElementById(`slot-${i}`).closest('.slot-editor-item');
+    item.classList.toggle('occupied', val !== '');
+  }
+
+  function toggleOpen() {
+    const t = document.getElementById('open-toggle');
+    t.classList.toggle('on');
+  }
+
+  function saveAll() {
+    const slots = [];
+    for (let i = 0; i < MAX_SLOTS; i++) {
+      slots.push(document.getElementById(`slot-${i}`).value.trim());
+    }
+    const d = {
+      notice: document.getElementById('admin-notice').value.trim() || defaultData.notice,
+      isOpen: document.getElementById('open-toggle').classList.contains('on'),
+      slots
+    };
+    saveData(d);
+    alert('저장되었습니다!');
+    logout();
+  }
+
+  /* ── AUTH ── */
+  function showLoginModal() {
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-err').style.display = 'none';
+    document.getElementById('login-modal').style.display = 'flex';
+    setTimeout(() => document.getElementById('pw-input').focus(), 100);
+  }
+
+  function closeModal() {
+    document.getElementById('login-modal').style.display = 'none';
+  }
+
+  function closeBg(e) {
+    if (e.target === document.getElementById('login-modal')) closeModal();
+  }
+
+  function tryLogin() {
+    const pw = document.getElementById('pw-input').value;
+    if (pw === ADMIN_PASSWORD) {
+      closeModal();
+      document.getElementById('public-view').style.display = 'none';
+      document.getElementById('admin-view').style.display = 'block';
+      renderAdmin();
+    } else {
+      document.getElementById('pw-err').style.display = 'block';
+      document.getElementById('pw-input').value = '';
+      document.getElementById('pw-input').focus();
+    }
+  }
+
+  function logout() {
+    document.getElementById('admin-view').style.display = 'none';
+    document.getElementById('public-view').style.display = 'block';
+    renderPublic();
+  }
+
+  /* ── INIT ── */
+  renderPublic();
+</script>
+</body>
+</html>
